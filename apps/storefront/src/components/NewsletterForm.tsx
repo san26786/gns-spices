@@ -7,7 +7,7 @@ const API = PUBLIC_API_V1;
 
 export function NewsletterForm({ source = 'homepage' }: { source?: string }) {
   const [email, setEmail] = useState('');
-  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'already' | 'error'>('idle');
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -19,7 +19,9 @@ export function NewsletterForm({ source = 'homepage' }: { source?: string }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ email, source, website }),
       });
-      setState(res.ok ? 'done' : 'error');
+      if (!res.ok) return setState('error');
+      const data = (await res.json().catch(() => ({}))) as { alreadySubscribed?: boolean };
+      setState(data.alreadySubscribed ? 'already' : 'done');
     } catch {
       setState('error');
     }
@@ -27,6 +29,17 @@ export function NewsletterForm({ source = 'homepage' }: { source?: string }) {
 
   if (state === 'done') {
     return <p role="status" className="mt-10 text-amber-300 font-semibold">You&apos;re on the list. Look out for our next letter.</p>;
+  }
+
+  if (state === 'already') {
+    return (
+      <p role="status" className="mt-10 text-amber-300 font-semibold">
+        This email is already subscribed.{' '}
+        <button type="button" className="underline underline-offset-2" onClick={() => { setEmail(''); setState('idle'); }}>
+          Use a different email
+        </button>
+      </p>
+    );
   }
 
   return (

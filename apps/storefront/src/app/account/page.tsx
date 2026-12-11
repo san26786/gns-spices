@@ -149,6 +149,7 @@ function PasswordForm() {
       onSubmit={async (e) => {
         e.preventDefault();
         if (f.newPassword !== f.confirm) return setMsg({ ok: false, text: 'The new passwords do not match.' });
+        if (f.newPassword === f.currentPassword) return setMsg({ ok: false, text: 'Your new password must be different from your current password.' });
         try {
           await api.post('/auth/change-password', { currentPassword: f.currentPassword, newPassword: f.newPassword });
           setF({ currentPassword: '', newPassword: '', confirm: '' });

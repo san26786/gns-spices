@@ -40,6 +40,7 @@ const FRIENDLY: Record<string, string> = {
   token_expired: 'This link has expired. Request a new one.',
   weak_password: 'Password must be at least 8 characters and include a letter and a number.',
   current_password_wrong: 'Your current password is incorrect.',
+  password_unchanged: 'Your new password must be different from your current password.',
   account_not_active: 'This account is not active. Contact us for help.',
   too_many_requests: 'Too many attempts. Please wait a few minutes and try again.',
   cart_empty: 'Your cart is empty.',

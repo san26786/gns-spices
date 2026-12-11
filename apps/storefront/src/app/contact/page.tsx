@@ -1,10 +1,21 @@
 import Link from 'next/link';
 import { EnquiryForm } from '@/components/EnquiryForm';
 import { FormPageShell } from '@/components/FormPageShell';
+import { productEnquiryMessage } from '@/lib/enquiry';
 
 export const metadata = { title: 'Contact us — GNS Spices' };
 
-export default function ContactPage() {
+type SP = { product?: string | string[]; tier?: string | string[]; pack?: string | string[] };
+
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim().slice(0, 120) || undefined;
+
+export default async function ContactPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const product = one(sp.product);
+  const initialValues = product
+    ? { topic: 'A product', message: productEnquiryMessage({ product, tier: one(sp.tier), pack: one(sp.pack) }) }
+    : undefined;
+
   return (
     <FormPageShell
       eyebrow="Contact"
@@ -30,6 +41,7 @@ export default function ContactPage() {
         type="contact"
         submitLabel="Send message"
         successTitle="Message sent."
+        initialValues={initialValues}
         fields={[
           { name: 'name', label: 'Your name', required: true, autoComplete: 'name' },
           { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email' },

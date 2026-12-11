@@ -7,8 +7,8 @@ import {
   type CatalogProduct,
 } from '@/lib/catalog';
 import { ProductTile } from '@/components/ProductTile';
-import { ShopAddToCart, type ShopPack } from '@/components/ShopAddToCart';
-import { TierSelect } from '@/components/TierSelect';
+import { type ShopPack } from '@/components/ShopAddToCart';
+import { ShopCardActions } from '@/components/ShopCardActions';
 import { apiFetch } from '@/lib/api';
 
 /** Packs and prices from the API, keyed by product slug. Empty if the API is down. */
@@ -160,13 +160,8 @@ function CatalogCard({ product, packs }: { product: CatalogProduct; packs?: Shop
         <p className="text-[10px] tracking-[0.25em] uppercase text-zinc-500 mt-3 mb-1.5">
           {tierCountLabel(product.variants.length)}
         </p>
-        <TierSelect slug={product.slug} name={product.name} variants={product.variants} />
       </div>
-      {packs && (
-        <div className="px-1">
-          <ShopAddToCart slug={product.slug} name={product.name} image={visual.image ?? null} packs={packs} />
-        </div>
-      )}
+      <ShopCardActions slug={product.slug} name={product.name} image={visual.image ?? null} variants={product.variants} packs={packs} />
     </article>
   );
 }

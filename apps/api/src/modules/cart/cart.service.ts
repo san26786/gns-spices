@@ -27,8 +27,9 @@ export class CartService {
     });
   }
 
-  async view(user: AuthUser) {
-    const cart = await this.getOrCreate(user);
+  /** `known` lets a caller that already loaded the cart and price context skip those queries. */
+  async view(user: AuthUser, known?: { cart: Awaited<ReturnType<CartService['getOrCreate']>>; ctx: Awaited<ReturnType<CartService['buildCtx']>> }) {
+    const cart = known?.cart ?? (await this.getOrCreate(user));
     const items = await this.prisma.cartItem.findMany({
       where: { cartId: cart.id },
       include: {
@@ -47,7 +48,7 @@ export class CartService {
     const resolved = items.length
       ? await this.pricing.resolveMany(
           items.map((i) => ({ variantId: i.variantId, qty: i.qty })),
-          await this.buildCtx(user),
+          known?.ctx ?? (await this.buildCtx(user)),
         )
       : [];
 
@@ -86,26 +87,28 @@ export class CartService {
 
   async addItem(user: AuthUser, variantId: string, qty: number) {
     if (qty < 1) throw new BadRequestException('qty_invalid');
-    const variant = await this.prisma.productVariant.findUnique({
-      where: { id: variantId },
-      include: { product: { include: { regions: { where: { region: user.region } } } } },
-    });
+    // Independent lookups run together: every query is a network round trip to the database.
+    const [variant, cart, ctx] = await Promise.all([
+      this.prisma.productVariant.findUnique({
+        where: { id: variantId },
+        include: { product: { include: { regions: { where: { region: user.region } } } } },
+      }),
+      this.getOrCreate(user),
+      this.buildCtx(user),
+    ]);
     if (!variant || !variant.isActive) throw new NotFoundException('variant_not_found');
     if (!variant.product.regions[0]?.isAvailable)
       throw new BadRequestException('not_available_in_region');
     if (variant.product.isB2bOnly && !user.businessId)
       throw new BadRequestException('b2b_only');
 
-    const cart = await this.getOrCreate(user);
-    const price = await this.pricing.resolveOne(variantId, qty, await this.buildCtx(user));
-
     const existing = await this.prisma.cartItem.findFirst({ where: { cartId: cart.id, variantId } });
+    const newQty = (existing?.qty ?? 0) + qty;
+    const price = await this.pricing.resolveOne(variantId, newQty, ctx);
     if (existing) {
-      const newQty = existing.qty + qty;
-      const repriced = await this.pricing.resolveOne(variantId, newQty, await this.buildCtx(user));
       await this.prisma.cartItem.update({
         where: { id: existing.id },
-        data: { qty: newQty, unitPrice: repriced.unitPrice, currency: repriced.currency },
+        data: { qty: newQty, unitPrice: price.unitPrice, currency: price.currency },
       });
     } else {
       await this.prisma.cartItem.create({
@@ -118,7 +121,7 @@ export class CartService {
         },
       });
     }
-    return this.view(user);
+    return this.view(user, { cart, ctx });
   }
 
   async updateItem(user: AuthUser, itemId: string, qty: number) {

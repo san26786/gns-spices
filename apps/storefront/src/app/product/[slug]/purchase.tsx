@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/admin-api';
 import { fmtMoney, fmtPack, useCart } from '@/lib/cart';
+import { enquiryHref } from '@/lib/enquiry';
 import type { PriceResponse } from '@/lib/types';
 
 /** A pack as served by GET /v1/pricing/products/:slug/packs. */
@@ -284,7 +285,7 @@ export function ProductPurchase({
               <p className="text-sm text-zinc-400">
                 {outOfStock ? 'This pack is out of stock. Choose another pack or ask us when it will be back.' : 'Contact us to order this pack or to ask about bulk supply.'}
               </p>
-              <Link href="/contact" className="btn-ghost w-full mt-4">Enquire</Link>
+              <Link href={enquiryHref({ product: name, pack: pack ? fmtPack(pack.weightGrams, pack.packaging, pack.label) : null })} className="btn-ghost w-full mt-4">Enquire</Link>
             </div>
           )}
 

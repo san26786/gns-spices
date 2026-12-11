@@ -35,8 +35,7 @@ export class PricingService {
 
   async resolveOne(variantId: string, qty: number, ctx: ResolveContext): Promise<ResolvedPrice> {
     const list = await this.pickList(ctx);
-    const item = await this.pickItem(list.id, variantId, qty);
-    const rule = await this.pickRule(list.id, variantId, qty);
+    const [item, rule] = await Promise.all([this.pickItem(list.id, variantId, qty), this.pickRule(list.id, variantId, qty)]);
 
     const baseUnit = item.unitPrice;
     const unit = rule ? applyRule(baseUnit, rule.discountType, rule.discountValue) : baseUnit;
@@ -62,8 +61,7 @@ export class PricingService {
     const list = await this.pickList(ctx);
     return Promise.all(
       lines.map(async (l) => {
-        const item = await this.pickItem(list.id, l.variantId, l.qty);
-        const rule = await this.pickRule(list.id, l.variantId, l.qty);
+        const [item, rule] = await Promise.all([this.pickItem(list.id, l.variantId, l.qty), this.pickRule(list.id, l.variantId, l.qty)]);
         const baseUnit = item.unitPrice;
         const unit = rule ? applyRule(baseUnit, rule.discountType, rule.discountValue) : baseUnit;
         return {

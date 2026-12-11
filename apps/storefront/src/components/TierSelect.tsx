@@ -4,8 +4,19 @@ import { useState } from 'react';
 import { TIER_BADGE, type CatalogVariant } from '@/lib/catalog';
 
 /** A product's grade tiers as one dropdown, so every shop card is the same height. */
-export function TierSelect({ slug, name, variants }: { slug: string; name: string; variants: CatalogVariant[] }) {
-  const [index, setIndex] = useState(0);
+export function TierSelect({
+  slug, name, variants, index: controlledIndex, onIndexChange,
+}: {
+  slug: string;
+  name: string;
+  variants: CatalogVariant[];
+  /** Pass with onIndexChange to share the selected tier with the card's buttons. */
+  index?: number;
+  onIndexChange?: (i: number) => void;
+}) {
+  const [ownIndex, setOwnIndex] = useState(0);
+  const index = controlledIndex ?? ownIndex;
+  const setIndex = onIndexChange ?? setOwnIndex;
   const v = variants[index] ?? variants[0];
   if (!v) return null;
   const label = v.tier ?? 'House Selection';

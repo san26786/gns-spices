@@ -80,7 +80,7 @@ export default async function HomePage() {
           <span className="gold-rule">Our Range</span>
           <h2 className="text-4xl md:text-5xl font-bold tracking-tight mt-5">Shop by category</h2>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-5">
           <CategoryCard
             href="/shop?category=powders"
             title="Pure Powders"
@@ -112,6 +112,12 @@ export default async function HomePage() {
             blurb="Tellicherry pepper, bay leaves"
             tone="bg-spice-pepper"
             ink="text-white"
+          />
+          <CategoryCard
+            href="/shop?category=pickles"
+            title="Indian Pickles"
+            image="/home/hero-green-chilli.webp"
+            blurb="Mango, lime, green chilli & mixed achaar"
           />
         </div>
       </section>
@@ -316,7 +322,7 @@ function CategoryCard({
       className="group flex flex-col rounded-3xl overflow-hidden border border-white/10 bg-[#121212] text-white shadow-xl transition duration-300 hover:border-amber-500/70 hover:-translate-y-1 hover:shadow-2xl"
     >
       <div className="relative aspect-[4/3] overflow-hidden">
-        <Image src={image} alt="" fill sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" />
+        <Image src={image} alt="" fill sizes="(min-width: 1024px) 260px, (min-width: 640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" />
       </div>
       <div className="flex flex-1 flex-col px-5 sm:px-6 pt-5 pb-6">
         <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-amber-500">Category</span>
