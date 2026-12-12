@@ -31,11 +31,12 @@ export default function B2BApplyPage() {
           { name: 'company', label: 'Business name', required: true, autoComplete: 'organization' },
           { name: 'email', label: 'Work email', type: 'email', required: true, autoComplete: 'email' },
           { name: 'phone', label: 'Phone', type: 'tel', required: true, autoComplete: 'tel' },
+          { name: 'taxId', label: 'Tax ID (VAT, GST or company number)', required: true, placeholder: 'e.g. GB123456789' },
           { name: 'businessType', label: 'Business type', type: 'select', required: true, options: ['Restaurant or café', 'Retailer', 'Wholesaler', 'Distributor', 'Caterer', 'Food manufacturer', 'Other'] },
           { name: 'city', label: 'City', required: true, autoComplete: 'address-level2' },
           { name: 'country', label: 'Country', required: true, autoComplete: 'country-name' },
           { name: 'quantity', label: 'Expected monthly spend', type: 'select', options: ['Under £500', '£500–£2,000', '£2,000–£10,000', 'Over £10,000'] },
-          { name: 'message', label: 'Anything else we should know', type: 'textarea', placeholder: 'Products you use most, delivery needs, VAT or company number…' },
+          { name: 'message', label: 'Anything else we should know', type: 'textarea', placeholder: 'Products you use most, delivery needs…' },
         ]}
       />
     </FormPageShell>

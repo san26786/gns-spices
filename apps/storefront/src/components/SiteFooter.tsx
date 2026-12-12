@@ -29,6 +29,7 @@ export default function SiteFooter() {
             <li><Link href="/shop?category=seeds" className="hover:text-amber-400 transition">Whole seeds</Link></li>
             <li><Link href="/shop?category=masalas" className="hover:text-amber-400 transition">Signature masalas</Link></li>
             <li><Link href="/shop?category=whole" className="hover:text-amber-400 transition">Whole spices</Link></li>
+            <li><Link href="/shop?category=pickles" className="hover:text-amber-400 transition">Indian pickles</Link></li>
           </ul>
         </div>
         <div>

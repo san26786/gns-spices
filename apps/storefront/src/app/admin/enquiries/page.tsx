@@ -18,7 +18,7 @@ interface Enquiry {
 interface ListRes { data: Enquiry[]; counts: Array<{ type: string; status: string; count: number }> }
 
 const DETAIL_LABELS: Record<string, string> = {
-  businessType: 'Business type', brandName: 'Brand name', productType: 'Product type', quantity: 'Estimated quantity', topic: 'Topic', products: 'Products',
+  businessType: 'Business type', brandName: 'Brand name', productType: 'Product type', quantity: 'Estimated quantity', topic: 'Topic', products: 'Products', taxId: 'Tax ID',
 };
 
 function Inbox() {

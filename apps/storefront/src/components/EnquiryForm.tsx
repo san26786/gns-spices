@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { PUBLIC_API_V1 } from '@/lib/api-base';
+import { validateEnquiryField } from '@/lib/enquiry';
 
 // One form component for every public enquiry (B2B application, quote,
 // private label brief, contact). Submissions go to POST /v1/enquiries and land
@@ -10,7 +11,7 @@ import { PUBLIC_API_V1 } from '@/lib/api-base';
 const API = PUBLIC_API_V1;
 
 type Top = 'name' | 'email' | 'phone' | 'company' | 'city' | 'country' | 'message';
-type Detail = 'businessType' | 'brandName' | 'productType' | 'quantity' | 'topic' | 'products';
+type Detail = 'businessType' | 'brandName' | 'productType' | 'quantity' | 'topic' | 'products' | 'taxId';
 
 export interface FieldSpec {
   name: Top | Detail;
@@ -23,21 +24,38 @@ export interface FieldSpec {
   wide?: boolean;
 }
 
-const DETAIL_KEYS = new Set<string>(['businessType', 'brandName', 'productType', 'quantity', 'topic', 'products']);
+const DETAIL_KEYS = new Set<string>(['businessType', 'brandName', 'productType', 'quantity', 'topic', 'products', 'taxId']);
 
 export function EnquiryForm({
-  type, fields, submitLabel, successTitle,
+  type, fields, submitLabel, successTitle, initialValues,
 }: {
   type: 'b2b_application' | 'quote_request' | 'private_label' | 'contact';
   fields: FieldSpec[];
   submitLabel: string;
   successTitle: string;
+  /** Values the form starts with, e.g. the product a customer clicked Enquire on. */
+  initialValues?: Partial<Record<Top | Detail, string>>;
 }) {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(() => ({ ...initialValues } as Record<string, string>));
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [state, setState] = useState<{ status: 'idle' | 'sending' | 'done' | 'error'; message?: string; reference?: string }>({ status: 'idle' });
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const errors: Record<string, string> = {};
+    for (const f of fields) {
+      const msg = f.required && !(values[f.name] ?? '').trim() ? 'This field is required.' : validateEnquiryField(f.name, values[f.name]);
+      if (msg) errors[f.name] = msg;
+    }
+    setFieldErrors(errors);
+    setTouched(Object.fromEntries(fields.map((f) => [f.name, true])));
+    const firstBad = fields.find((f) => errors[f.name]);
+    if (firstBad) {
+      document.getElementById(`enq-${firstBad.name}`)?.focus();
+      setState({ status: 'idle' });
+      return;
+    }
     setState({ status: 'sending' });
     const top: Record<string, string> = {};
     const details: Record<string, string> = {};
@@ -76,14 +94,24 @@ export function EnquiryForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="glass-card p-6 md:p-8 grid sm:grid-cols-2 gap-5" noValidate={false}>
+    <form onSubmit={onSubmit} className="glass-card p-6 md:p-8 grid sm:grid-cols-2 gap-5" noValidate>
       {fields.map((f) => {
         const id = `enq-${f.name}`;
         const common = {
           id, name: f.name, required: f.required, placeholder: f.placeholder, autoComplete: f.autoComplete,
           value: values[f.name] ?? '',
           className: 'input-dark w-full',
-          onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setValues((s) => ({ ...s, [f.name]: e.target.value })),
+          onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+            const v = e.target.value;
+            setValues((s) => ({ ...s, [f.name]: v }));
+            if (touched[f.name]) setFieldErrors((s) => ({ ...s, [f.name]: validateEnquiryField(f.name, v) ?? '' }));
+          },
+          onBlur: () => {
+            setTouched((s) => ({ ...s, [f.name]: true }));
+            setFieldErrors((s) => ({ ...s, [f.name]: validateEnquiryField(f.name, values[f.name]) ?? '' }));
+          },
+          'aria-invalid': fieldErrors[f.name] ? true : undefined,
+          'aria-describedby': fieldErrors[f.name] ? `${id}-error` : undefined,
         };
         return (
           <label key={f.name} htmlFor={id} className={`grid gap-1.5 min-w-0 ${f.wide || f.type === 'textarea' ? 'sm:col-span-2' : ''}`}>
@@ -98,8 +126,14 @@ export function EnquiryForm({
                 {f.options?.map((o) => <option key={o}>{o}</option>)}
               </select>
             ) : (
-              <input type={f.type ?? 'text'} maxLength={f.name === 'phone' ? 32 : 200} {...common} />
+              <input
+                type={f.type ?? 'text'}
+                inputMode={f.name === 'phone' ? 'tel' : undefined}
+                maxLength={f.name === 'phone' ? 20 : f.name === 'taxId' ? 30 : 200}
+                {...common}
+              />
             )}
+            {fieldErrors[f.name] && <span id={`${id}-error`} className="text-xs text-red-300">{fieldErrors[f.name]}</span>}
           </label>
         );
       })}

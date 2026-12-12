@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { fmtMoney, fmtPack, useCart } from '@/lib/cart';
+import { enquiryHref } from '@/lib/enquiry';
 
 /** One pack of a product as served by GET /v1/pricing/shop-packs. */
 export interface ShopPack {
@@ -21,11 +22,16 @@ export function ShopAddToCart({
   name,
   image,
   packs,
+  tier,
+  tierPack,
 }: {
   slug: string;
   name: string;
   image?: string | null;
   packs: ShopPack[];
+  /** Tier and pack size the customer picked on the card, carried into the enquiry form. */
+  tier?: string | null;
+  tierPack?: string | null;
 }) {
   const { add, busy } = useCart();
   const priced = packs.filter((p) => p.unitPrice != null);
@@ -38,7 +44,7 @@ export function ShopAddToCart({
     return (
       <div className="mt-4 pt-3 border-t border-white/10">
         <p className="text-xs text-zinc-500">Not on sale online yet.</p>
-        <Link href="/contact" className="mt-2 btn-ghost w-full text-sm">Enquire</Link>
+        <Link href={enquiryHref({ product: name, tier, pack: tierPack })} className="mt-2 btn-ghost w-full text-sm">Enquire</Link>
       </div>
     );
   }

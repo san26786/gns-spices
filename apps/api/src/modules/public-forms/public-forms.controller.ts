@@ -23,9 +23,12 @@ const optStr = (max: number) => str(max).optional().transform((v) => (v ? v : un
 
 const EnquiryDto = z.object({
   type: z.enum(['b2b_application', 'quote_request', 'private_label', 'contact']),
-  name: str(120).min(2),
+  name: str(120).min(2).regex(/^\p{L}[\p{L}\p{M} .'-]*$/u, 'Name can contain letters only'),
   email: z.string().trim().toLowerCase().email().max(200),
-  phone: optStr(32),
+  phone: optStr(20).refine(
+    (v) => v === undefined || (/^\+?[0-9\s()-]+$/.test(v) && v.replace(/\D/g, '').length >= 7 && v.replace(/\D/g, '').length <= 15),
+    'Phone must be 7 to 15 digits',
+  ),
   company: optStr(160),
   country: optStr(80),
   city: optStr(80),
@@ -38,6 +41,7 @@ const EnquiryDto = z.object({
       quantity: optStr(60),
       topic: optStr(80),
       products: optStr(1000),
+      taxId: optStr(30).refine((v) => v === undefined || (/^[A-Za-z0-9][A-Za-z0-9 ./-]{3,29}$/.test(v) && /\d/.test(v)), 'Tax ID looks invalid'),
     })
     .partial()
     .default({}),
@@ -54,7 +58,7 @@ const TYPE_META = {
 
 const DETAIL_LABELS: Record<string, string> = {
   businessType: 'Business type', brandName: 'Brand name', productType: 'Product type',
-  quantity: 'Estimated quantity', topic: 'Topic', products: 'Products',
+  quantity: 'Estimated quantity', topic: 'Topic', products: 'Products', taxId: 'Tax ID',
 };
 
 @Controller()
@@ -117,12 +121,14 @@ export class PublicFormsController {
     const dto = z.object({ email: z.string().trim().toLowerCase().email().max(200), source: optStr(40), website: z.string().optional() }).parse(body);
     if (dto.website) return { ok: true };
     rateLimit(req, 'newsletter', 5);
+    const existing = await this.prisma.newsletterSubscriber.findUnique({ where: { email: dto.email } });
+    if (existing && !existing.unsubscribedAt) return { ok: true, alreadySubscribed: true };
     await this.prisma.newsletterSubscriber.upsert({
       where: { email: dto.email },
       create: { email: dto.email, source: dto.source ?? 'website' },
       update: { unsubscribedAt: null },
     });
-    return { ok: true };
+    return { ok: true, alreadySubscribed: false };
   }
 
   /** Checks a coupon against a basket subtotal. The real discount is recalculated at checkout. */

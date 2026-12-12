@@ -129,6 +129,7 @@ export class AccountService {
     if (!passwordOk(next)) throw new BadRequestException('weak_password');
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (!user.passwordHash || !(await argon2.verify(user.passwordHash, current))) throw new BadRequestException('current_password_wrong');
+    if (next === current) throw new BadRequestException('password_unchanged');
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash: await argon2.hash(next, { type: argon2.argon2id }) } });
     return { ok: true };
   }

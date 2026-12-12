@@ -96,18 +96,18 @@ function Checkout() {
       <div className="grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-8 items-start">
         <form id="checkout-form" onSubmit={pay} className="glass-card p-6 grid sm:grid-cols-2 gap-4">
           <h2 className="sm:col-span-2 text-xl font-bold">Delivery address</h2>
-          <F label="Full name" wide><input id="co-name" required maxLength={120} autoComplete="name" value={addr.contactName} onChange={(e) => set('contactName', e.target.value)} className="input-dark w-full" /></F>
-          <F label="Address line 1" wide><input id="co-line1" required maxLength={200} autoComplete="address-line1" value={addr.line1} onChange={(e) => set('line1', e.target.value)} className="input-dark w-full" /></F>
+          <F label="Full name" required wide><input id="co-name" required maxLength={120} autoComplete="name" value={addr.contactName} onChange={(e) => set('contactName', e.target.value)} className="input-dark w-full" /></F>
+          <F label="Address line 1" required wide><input id="co-line1" required maxLength={200} autoComplete="address-line1" value={addr.line1} onChange={(e) => set('line1', e.target.value)} className="input-dark w-full" /></F>
           <F label="Address line 2 (optional)" wide><input id="co-line2" maxLength={200} autoComplete="address-line2" value={addr.line2} onChange={(e) => set('line2', e.target.value)} className="input-dark w-full" /></F>
-          <F label="Town or city"><input id="co-city" required maxLength={120} autoComplete="address-level2" value={addr.city} onChange={(e) => set('city', e.target.value)} className="input-dark w-full" /></F>
-          <F label="Postcode"><input id="co-postcode" required maxLength={24} autoComplete="postal-code" value={addr.postcode} onChange={(e) => set('postcode', e.target.value.toUpperCase())} className="input-dark w-full" /></F>
+          <F label="Town or city" required><input id="co-city" required maxLength={120} autoComplete="address-level2" value={addr.city} onChange={(e) => set('city', e.target.value)} className="input-dark w-full" /></F>
+          <F label="Postcode" required><input id="co-postcode" required maxLength={24} autoComplete="postal-code" value={addr.postcode} onChange={(e) => set('postcode', e.target.value.toUpperCase())} className="input-dark w-full" /></F>
           <F label="County / state (optional)"><input id="co-state" maxLength={120} autoComplete="address-level1" value={addr.state} onChange={(e) => set('state', e.target.value)} className="input-dark w-full" /></F>
-          <F label="Country">
+          <F label="Country" required>
             <select id="co-country" value={addr.country} onChange={(e) => set('country', e.target.value)} className="input-dark w-full" autoComplete="country">
               {COUNTRIES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
             </select>
           </F>
-          <F label="Phone (for the courier)"><input id="co-phone" type="tel" maxLength={24} autoComplete="tel" value={addr.phone} onChange={(e) => set('phone', e.target.value)} className="input-dark w-full" /></F>
+          <F label="Phone (for the courier, optional)"><input id="co-phone" type="tel" maxLength={24} autoComplete="tel" value={addr.phone} onChange={(e) => set('phone', e.target.value)} className="input-dark w-full" /></F>
           <F label="Email"><input id="co-email" value={me.email} disabled className="input-dark w-full opacity-60" /></F>
           <F label="Delivery notes (optional)" wide><textarea id="co-notes" rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} className="input-dark w-full" placeholder="e.g. leave with the neighbour at no. 12" /></F>
         </form>
@@ -160,10 +160,13 @@ function Checkout() {
   );
 }
 
-function F({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
+function F({ label, required, wide, children }: { label: string; required?: boolean; wide?: boolean; children: React.ReactNode }) {
   return (
     <label className={`grid gap-1.5 min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
-      <span className="text-xs font-semibold uppercase tracking-[0.15em] text-zinc-400">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-[0.15em] text-zinc-400">
+        {label}
+        {required && <span className="text-amber-400" aria-hidden="true"> *</span>}
+      </span>
       {children}
     </label>
   );
