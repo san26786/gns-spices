@@ -27,19 +27,19 @@ export interface ProductDetail extends Omit<ProductListItem, 'previewVariant' | 
     nutrition: unknown;
   };
   variants: Array<{
-    id: string;
-    sku: string;
-    label: string | null;
-    weightGrams: number;
-    packaging: string;
-    barcode: string | null;
+    id:string;
+    sku:string;
+    label:string | null;
+    weightGrams:number;
+    packaging:string;
+    barcode:string | null;
   }>;
 }
 
 export interface PriceResponse {
   variantId: string;
   qty: number;
-  unitPrice: string;
+  unitPrice: string;                                                             
   baseUnitPrice: string;
   currency: string;
   lineTotal: string;

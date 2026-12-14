@@ -70,10 +70,10 @@ export async function seedShopCatalog(prisma: PrismaClient) {
           slug: item.slug,
           skuRoot: `GNS-${next++}`,
           name: item.name,
-          shortDesc: item.shortDesc,
+          shortDesc:item.shortDesc,
           brand: 'GNS',
           originCountry: 'IN',
-          categoryId: categoryIds.get(CATEGORY_MAP[item.category].slug),
+          categoryId:categoryIds.get(CATEGORY_MAP[item.category].slug),
         },
       });
       created++;
@@ -102,7 +102,7 @@ export async function seedShopCatalog(prisma: PrismaClient) {
             sku,
             label,
             weightGrams: grams,
-            packaging: item.category === 'pickles' ? 'jar' : 'pouch',
+            packaging:item.category === 'pickles' ? 'jar' : 'pouch',
           },
         });
         variantsCreated++;
