@@ -4,14 +4,32 @@
     {
       "name": "gnsspices",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["-y", "pnpm@9.12.0", "dev"],
+      "runtimeArgs": [
+        "-y",
+        "pnpm@9.12.0",
+        "dev"
+      ],
       "port": 3100
     },
     {
       "name": "storefront",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["-y", "pnpm@9.12.0", "dev:web"],
+      "runtimeArgs": [
+        "-y",
+        "pnpm@9.12.0",
+        "dev:web"
+      ],
       "port": 3100
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "-y",
+        "pnpm@9.12.0",
+        "dev:api"
+      ],
+      "port": 4000
     }
   ]
 }
