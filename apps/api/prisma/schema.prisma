@@ -267,6 +267,8 @@ enum Packaging {
   tin
   sack
   drum
+  sleeve
+  carton
 }
 
 model ProductMedia {
