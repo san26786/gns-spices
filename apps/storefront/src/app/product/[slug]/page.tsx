@@ -86,7 +86,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const product = await loadProduct(slug).catch(() => null);
   return product
-    ? { title: `${product.name} — GNS Spices`, description: product.shortDesc ?? undefined }
+    ? { title: `${CATALOG.find((p) => p.slug === product.slug)?.name ?? product.name} — GNS Spices`, description: product.shortDesc ?? undefined }
     : { title: 'Product not found — GNS Spices' };
 }
 
@@ -96,6 +96,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (!product) notFound();
 
   const entry = CATALOG.find((p) => p.slug === product.slug);
+  // Same name as the product's shop card, so the shop and this page agree.
+  const name = entry?.name ?? product.name;
   const [packsRes, related] = await Promise.all([loadPacks(product.slug), loadRelated(product, entry)]);
 
   const visual = getProductVisual({
@@ -123,7 +125,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         {shelf?.label ?? product.category?.name ?? product.brand}
         {origin && ` · Origin: ${origin}`}
       </p>
-      <h1 className="text-3xl md:text-4xl font-bold tracking-tight mt-2 leading-tight">{product.name}</h1>
+      <h1 className="text-3xl md:text-4xl font-bold tracking-tight mt-2 leading-tight">{name}</h1>
       <p className="mt-2 text-sm text-zinc-400">
         Brand: <span className="text-zinc-200">{product.brand}</span>
       </p>
@@ -234,19 +236,19 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             </>
           )}
           <li aria-hidden>›</li>
-          <li className="text-zinc-300 truncate max-w-[60vw]" aria-current="page">{product.name}</li>
+          <li className="text-zinc-300 truncate max-w-[60vw]" aria-current="page">{name}</li>
         </ol>
       </nav>
 
       <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(0,3fr)] items-start">
         <div className="lg:row-span-2 self-stretch">
           <div className="md:sticky md:top-28">
-          <Gallery name={product.name} visual={visual} images={images} />
+          <Gallery name={name} visual={visual} images={images} />
           </div>
         </div>
         <ProductPurchase
           slug={product.slug}
-          name={product.name}
+          name={name}
           image={visual.image ?? null}
           packs={packs}
           delivery={packsRes?.delivery ?? null}

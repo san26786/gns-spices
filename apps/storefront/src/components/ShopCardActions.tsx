@@ -23,12 +23,17 @@ export function ShopCardActions({
   packs?: ShopPack[];
 }) {
   const [index, setIndex] = useState(0);
-  const v = variants[index] ?? variants[0];
+  // A single-tier product sold in real packs lists those pack sizes, as its product page does.
+  const shown =
+    variants.length === 1 && packs?.length
+      ? [{ ...variants[0]!, pack: [...new Set(packs.map((p) => (p.weightGrams >= 1000 ? `${p.weightGrams / 1000}kg` : `${p.weightGrams}g`)))].join(' · ') }]
+      : variants;
+  const v = shown[index] ?? shown[0];
 
   return (
     <>
       <div className="px-1">
-        <TierSelect slug={slug} name={name} variants={variants} index={index} onIndexChange={setIndex} />
+        <TierSelect slug={slug} name={name} variants={shown} index={index} onIndexChange={setIndex} />
       </div>
       {packs && (
         <div className="px-1">

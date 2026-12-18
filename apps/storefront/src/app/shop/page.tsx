@@ -25,7 +25,7 @@ async function loadPacks(region: string): Promise<Record<string, ShopPack[]>> {
 }
 
 function tierCountLabel(n: number): string {
-  if (n === 1) return 'House Selection';
+  if (n === 1) return 'One Tier';
   if (n === 2) return 'Two Tiers';
   if (n === 3) return 'Three Tiers';
   return `${n} Tiers`;

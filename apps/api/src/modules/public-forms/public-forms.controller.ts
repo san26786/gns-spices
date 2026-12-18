@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailService, detailsTable, emailLayout, escapeHtml } from '../mail/mail.service';
 import { Public } from '../../common/decorators/public.decorator';
+import { COUNTRY_ERROR, EMAIL_ERROR, isValidCountry, isValidEmail } from '../../common/validation';
 
 // ── tiny in-memory rate limiter (per IP + route) ────────────────────────
 const hits = new Map<string, number[]>();
@@ -24,13 +25,13 @@ const optStr = (max: number) => str(max).optional().transform((v) => (v ? v : un
 const EnquiryDto = z.object({
   type: z.enum(['b2b_application', 'quote_request', 'private_label', 'contact']),
   name: str(120).min(2).regex(/^\p{L}[\p{L}\p{M} .'-]*$/u, 'Name can contain letters only'),
-  email: z.string().trim().toLowerCase().email().max(200),
+  email: z.string().trim().toLowerCase().email().max(200).refine(isValidEmail, EMAIL_ERROR),
   phone: optStr(20).refine(
     (v) => v === undefined || (/^\+?[0-9\s()-]+$/.test(v) && v.replace(/\D/g, '').length >= 7 && v.replace(/\D/g, '').length <= 15),
     'Phone must be 7 to 15 digits',
   ),
   company: optStr(160),
-  country: optStr(80),
+  country: optStr(80).refine((v) => v === undefined || isValidCountry(v), COUNTRY_ERROR),
   city: optStr(80),
   message: optStr(4000),
   details: z

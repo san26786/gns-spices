@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { NewsletterForm } from '@/components/NewsletterForm';
 import { apiFetch } from '@/lib/api';
-import { getProductVisual } from '@/lib/catalog';
+import { CATALOG, getProductVisual } from '@/lib/catalog';
 import { ProductTile } from '@/components/ProductTile';
 import type { ProductListItem } from '@/lib/types';
 
@@ -11,10 +11,12 @@ export const revalidate = 300;
 export default async function HomePage() {
   let featured: ProductListItem[] = [];
   try {
-    const res = await apiFetch<{ data: ProductListItem[] }>(`/products?region=GB&limit=6`, {
+    const res = await apiFetch<{ data: ProductListItem[] }>(`/products?region=GB&limit=100`, {
       revalidate: 300,
     });
-    featured = res.data;
+    // Only products that are in the Shop, so non-spice items (e.g. Greenware packaging) never show here.
+    const inShop = new Set(CATALOG.map((p) => p.slug));
+    featured = res.data.filter((p) => inShop.has(p.slug)).slice(0, 6);
   } catch {
     // API not yet seeded — render an empty state rather than crash the marketing page.
   }
@@ -279,14 +281,15 @@ function ProductCard({ p }: { p: ProductListItem }) {
     name: p.name,
     category: p.category?.slug ?? p.category?.name,
   });
+  const name = CATALOG.find((c) => c.slug === p.slug)?.name ?? p.name;
   return (
     <Link href={`/product/${p.slug}`} className="block group">
       <ProductTile
         visual={visual}
-        alt={p.name}
+        alt={name}
         className="mb-4 group-hover:shadow-amber group-hover:-translate-y-0.5 transition"
       />
-      <h3 className="text-lg font-bold group-hover:text-amber-400">{p.name}</h3>
+      <h3 className="text-lg font-bold group-hover:text-amber-400">{name}</h3>
       {p.previewVariant && (
         <p className="text-sm text-zinc-400 mt-1">
           {p.previewVariant.weightGrams >= 1000

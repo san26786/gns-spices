@@ -70,9 +70,22 @@ export function EnquiryForm({
       if (res.status === 429) throw new Error('Too many submissions from your connection. Please try again in a few minutes.');
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        const bad = Object.keys(body?.errors?.fieldErrors ?? {});
-        const labels = bad.map((b) => fields.find((f) => f.name === b)?.label ?? b);
-        throw new Error(labels.length ? `Please check: ${labels.join(', ')}.` : 'Something went wrong. Please try again or email us.');
+        const rawFieldErrors = (body?.errors?.fieldErrors ?? {}) as Record<string, string[]>;
+        const bad = Object.keys(rawFieldErrors);
+        if (bad.length) {
+          const nextErrors: Record<string, string> = {};
+          for (const k of bad) {
+            const clientMsg = validateEnquiryField(k, values[k]);
+            nextErrors[k] = clientMsg ?? rawFieldErrors[k]?.[0] ?? 'Please check this field.';
+          }
+          setFieldErrors((s) => ({ ...s, ...nextErrors }));
+          setTouched((s) => ({ ...s, ...Object.fromEntries(bad.map((k) => [k, true])) }));
+          const firstBad = fields.find((f) => nextErrors[f.name]);
+          if (firstBad) document.getElementById(`enq-${firstBad.name}`)?.focus();
+          setState({ status: 'idle' });
+          return;
+        }
+        throw new Error('Something went wrong. Please try again or email us.');
       }
       const body = await res.json();
       setState({ status: 'done', reference: body.reference });
@@ -102,7 +115,12 @@ export function EnquiryForm({
           value: values[f.name] ?? '',
           className: 'input-dark w-full',
           onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-            const v = e.target.value;
+            let v = e.target.value;
+            if (f.name === 'name') {
+              v = v.replace(/[^\p{L}\p{M} .'-]/gu, '');
+            } else if (f.name === 'phone') {
+              v = v.replace(/[^0-9+\s()-]/g, '').replace(/(?!^)\+/g, '');
+            }
             setValues((s) => ({ ...s, [f.name]: v }));
             if (touched[f.name]) setFieldErrors((s) => ({ ...s, [f.name]: validateEnquiryField(f.name, v) ?? '' }));
           },

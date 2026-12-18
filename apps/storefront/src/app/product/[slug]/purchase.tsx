@@ -159,7 +159,7 @@ export function ProductPurchase({
               )}
             </div>
           ) : (
-            <p className="text-sm text-zinc-400">This pack is not on sale online yet.</p>
+            <p className="text-sm text-zinc-400">Price on request</p>
           )}
         </div>
 
