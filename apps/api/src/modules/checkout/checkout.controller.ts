@@ -7,11 +7,14 @@ import { PricingModule } from '../pricing/pricing.module';
 import { JwtGuard } from '../../common/guards/jwt.guard';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser, AuthUser } from '../../common/decorators/current-user.decorator';
+import { isValidName, isValidPhone, NAME_ERROR, PHONE_ERROR } from '../../common/validation';
 
 const req = (max: number) => z.string().trim().min(1).max(max);
 const opt = (max: number) => z.string().trim().max(max).optional().nullable().transform((v) => v || null);
 const Address = z.object({
-  contactName: req(120), phone: opt(24), line1: req(200), line2: opt(200),
+  contactName: req(120).refine((v) => v.length >= 2 && isValidName(v), NAME_ERROR),
+  phone: opt(24).refine((v) => v === null || isValidPhone(v), PHONE_ERROR),
+  line1: req(200), line2: opt(200),
   city: req(120), state: opt(120), postcode: req(24), country: z.string().trim().length(2).toUpperCase(),
 });
 

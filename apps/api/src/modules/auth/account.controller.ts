@@ -5,6 +5,7 @@ import { AccountService, passwordOk, PASSWORD_RULE } from './account.service';
 import { JwtGuard } from '../../common/guards/jwt.guard';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser, AuthUser } from '../../common/decorators/current-user.decorator';
+import { isValidName, isValidPhone, NAME_ERROR, PHONE_ERROR } from '../../common/validation';
 
 const hits = new Map<string, number[]>();
 function limit(req: Request, key: string, max: number, windowMs = 15 * 60_000) {
@@ -32,7 +33,11 @@ export class AccountController {
   @UseGuards(JwtGuard)
   @Patch('me')
   update(@CurrentUser() user: AuthUser, @Body() body: unknown) {
-    const dto = z.object({ firstName: opt(80), lastName: opt(80), phone: opt(24) }).parse(body);
+    const dto = z.object({
+      firstName: opt(80).refine((v) => v === null || isValidName(v), NAME_ERROR),
+      lastName: opt(80).refine((v) => v === null || isValidName(v), NAME_ERROR),
+      phone: opt(24).refine((v) => v === null || isValidPhone(v), PHONE_ERROR),
+    }).parse(body);
     return this.account.updateProfile(user.sub, dto);
   }
 

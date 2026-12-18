@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, gbp } from '@/lib/admin-api';
+import { validatePersonName, validatePhoneNumber } from '@/lib/validation';
 
 interface Quote {
   currency: string;
@@ -30,7 +31,14 @@ function Checkout() {
   const [couponInput, setCouponInput] = useState('');
   const [appliedCode, setAppliedCode] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ contactName?: string; phone?: string }>({});
+  const [touched, setTouched] = useState<{ contactName?: boolean; phone?: boolean }>({});
   const [paying, setPaying] = useState(false);
+
+  function validateField(field: 'contactName' | 'phone', value: string): string {
+    if (field === 'phone') return validatePhoneNumber(value) ?? '';
+    return validatePersonName(value, { required: true, minLength: 2 }) ?? '';
+  }
 
   const loadQuote = useCallback(async (code?: string) => {
     const q = await api.post<Quote>('/checkout/quote', { couponCode: code });
@@ -70,6 +78,15 @@ function Checkout() {
 
   async function pay(e: React.FormEvent) {
     e.preventDefault();
+    const contactNameErr = validateField('contactName', addr.contactName);
+    const phoneErr = validateField('phone', addr.phone);
+    setTouched({ contactName: true, phone: true });
+    setFieldErrors({ contactName: contactNameErr, phone: phoneErr });
+    if (contactNameErr || phoneErr) {
+      setError(contactNameErr || phoneErr);
+      document.getElementById(contactNameErr ? 'co-name' : 'co-phone')?.focus();
+      return;
+    }
     setPaying(true);
     setError(null);
     try {
@@ -81,7 +98,17 @@ function Checkout() {
     }
   }
 
-  const set = (k: keyof typeof addr, v: string) => setAddr((a) => ({ ...a, [k]: v }));
+  const set = (k: keyof typeof addr, v: string) => {
+    setAddr((a) => ({ ...a, [k]: v }));
+    if ((k === 'contactName' || k === 'phone') && touched[k]) {
+      setFieldErrors((s) => ({ ...s, [k]: validateField(k, v) }));
+    }
+  };
+
+  const onBlurField = (k: 'contactName' | 'phone') => {
+    setTouched((s) => ({ ...s, [k]: true }));
+    setFieldErrors((s) => ({ ...s, [k]: validateField(k, addr[k]) }));
+  };
 
   if (!quote || !me) {
     return <div className="max-w-5xl mx-auto px-6 py-24 text-white">{error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-zinc-400">Loading checkout…</p>}</div>;
@@ -96,7 +123,7 @@ function Checkout() {
       <div className="grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-8 items-start">
         <form id="checkout-form" onSubmit={pay} className="glass-card p-6 grid sm:grid-cols-2 gap-4">
           <h2 className="sm:col-span-2 text-xl font-bold">Delivery address</h2>
-          <F label="Full name" required wide><input id="co-name" required maxLength={120} autoComplete="name" value={addr.contactName} onChange={(e) => set('contactName', e.target.value)} className="input-dark w-full" /></F>
+          <F label="Full name" required wide error={fieldErrors.contactName} errorId="co-name-error"><input id="co-name" required maxLength={120} autoComplete="name" value={addr.contactName} onChange={(e) => set('contactName', e.target.value)} onBlur={() => onBlurField('contactName')} aria-invalid={fieldErrors.contactName ? true : undefined} aria-describedby={fieldErrors.contactName ? 'co-name-error' : undefined} className="input-dark w-full" /></F>
           <F label="Address line 1" required wide><input id="co-line1" required maxLength={200} autoComplete="address-line1" value={addr.line1} onChange={(e) => set('line1', e.target.value)} className="input-dark w-full" /></F>
           <F label="Address line 2 (optional)" wide><input id="co-line2" maxLength={200} autoComplete="address-line2" value={addr.line2} onChange={(e) => set('line2', e.target.value)} className="input-dark w-full" /></F>
           <F label="Town or city" required><input id="co-city" required maxLength={120} autoComplete="address-level2" value={addr.city} onChange={(e) => set('city', e.target.value)} className="input-dark w-full" /></F>
@@ -107,7 +134,7 @@ function Checkout() {
               {COUNTRIES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
             </select>
           </F>
-          <F label="Phone (for the courier, optional)"><input id="co-phone" type="tel" maxLength={24} autoComplete="tel" value={addr.phone} onChange={(e) => set('phone', e.target.value)} className="input-dark w-full" /></F>
+          <F label="Phone (for the courier, optional)" error={fieldErrors.phone} errorId="co-phone-error"><input id="co-phone" type="tel" inputMode="tel" maxLength={24} autoComplete="tel" value={addr.phone} onChange={(e) => set('phone', e.target.value)} onBlur={() => onBlurField('phone')} aria-invalid={fieldErrors.phone ? true : undefined} aria-describedby={fieldErrors.phone ? 'co-phone-error' : undefined} className="input-dark w-full" /></F>
           <F label="Email"><input id="co-email" value={me.email} disabled className="input-dark w-full opacity-60" /></F>
           <F label="Delivery notes (optional)" wide><textarea id="co-notes" rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} className="input-dark w-full" placeholder="e.g. leave with the neighbour at no. 12" /></F>
         </form>
@@ -160,7 +187,7 @@ function Checkout() {
   );
 }
 
-function F({ label, required, wide, children }: { label: string; required?: boolean; wide?: boolean; children: React.ReactNode }) {
+function F({ label, required, wide, error, errorId, children }: { label: string; required?: boolean; wide?: boolean; error?: string; errorId?: string; children: React.ReactNode }) {
   return (
     <label className={`grid gap-1.5 min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
       <span className="text-xs font-semibold uppercase tracking-[0.15em] text-zinc-400">
@@ -168,6 +195,7 @@ function F({ label, required, wide, children }: { label: string; required?: bool
         {required && <span className="text-amber-400" aria-hidden="true"> *</span>}
       </span>
       {children}
+      {error && <span id={errorId} className="text-xs text-red-300">{error}</span>}
     </label>
   );
 }

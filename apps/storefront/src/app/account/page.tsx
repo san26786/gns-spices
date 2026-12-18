@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, fmtDate, gbp, humanize } from '@/lib/admin-api';
+import { validatePersonName, validatePhoneNumber } from '@/lib/validation';
 
 interface Me { email: string; firstName: string | null; lastName: string | null; phone: string | null; emailVerified: boolean; staffRole: string | null }
 interface Order { id: string; orderNumber: string; status: string; paymentStatus: string; grandTotal: string; placedAt: string; items: Array<{ id: string }> }
@@ -119,20 +120,65 @@ function VerifyBanner() {
   );
 }
 
+type ProfileField = 'firstName' | 'lastName' | 'phone';
+const PROFILE_FIELD_IDS: Record<ProfileField, string> = {
+  firstName: 'acc-first',
+  lastName: 'acc-last',
+  phone: 'acc-phone',
+};
+
+function validateProfileField(field: ProfileField, value: string): string {
+  if (field === 'phone') return validatePhoneNumber(value) ?? '';
+  return validatePersonName(value) ?? '';
+}
+
 function ProfileForm({ me, onSaved }: { me: Me; onSaved: (m: Me) => void }) {
   const [f, setF] = useState({ firstName: me.firstName ?? '', lastName: me.lastName ?? '', phone: me.phone ?? '' });
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<ProfileField, string>>>({});
+  const [touched, setTouched] = useState<Partial<Record<ProfileField, boolean>>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const setField = (k: ProfileField, v: string) => {
+    setF((prev) => ({ ...prev, [k]: v }));
+    if (touched[k]) setFieldErrors((s) => ({ ...s, [k]: validateProfileField(k, v) }));
+  };
+
+  const onBlurField = (k: ProfileField) => {
+    setTouched((s) => ({ ...s, [k]: true }));
+    setFieldErrors((s) => ({ ...s, [k]: validateProfileField(k, f[k]) }));
+  };
+
   return (
     <form
       className="glass-card p-6 grid sm:grid-cols-2 gap-4 max-w-2xl"
       onSubmit={async (e) => {
         e.preventDefault();
+        const fields: ProfileField[] = ['firstName', 'lastName', 'phone'];
+        const errors: Partial<Record<ProfileField, string>> = {};
+        for (const field of fields) {
+          const err = validateProfileField(field, f[field]);
+          if (err) errors[field] = err;
+        }
+        setFieldErrors(errors);
+        setTouched({ firstName: true, lastName: true, phone: true });
+        const firstBad = fields.find((field) => errors[field]);
+        if (firstBad) {
+          setMsg(null);
+          document.getElementById(PROFILE_FIELD_IDS[firstBad])?.focus();
+          return;
+        }
         try { onSaved(await api.patch<Me>('/auth/me', f)); setMsg({ ok: true, text: 'Saved.' }); } catch (err) { setMsg({ ok: false, text: (err as Error).message }); }
       }}
     >
-      <Field label="First name"><input id="acc-first" maxLength={80} autoComplete="given-name" value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} className="input-dark w-full" /></Field>
-      <Field label="Last name"><input id="acc-last" maxLength={80} autoComplete="family-name" value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} className="input-dark w-full" /></Field>
-      <Field label="Phone"><input id="acc-phone" type="tel" maxLength={24} autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} className="input-dark w-full" /></Field>
+      <Field label="First name" error={fieldErrors.firstName} errorId="acc-first-error">
+        <input id="acc-first" maxLength={80} autoComplete="given-name" value={f.firstName} onChange={(e) => setField('firstName', e.target.value)} onBlur={() => onBlurField('firstName')} aria-invalid={fieldErrors.firstName ? true : undefined} aria-describedby={fieldErrors.firstName ? 'acc-first-error' : undefined} className="input-dark w-full" />
+      </Field>
+      <Field label="Last name" error={fieldErrors.lastName} errorId="acc-last-error">
+        <input id="acc-last" maxLength={80} autoComplete="family-name" value={f.lastName} onChange={(e) => setField('lastName', e.target.value)} onBlur={() => onBlurField('lastName')} aria-invalid={fieldErrors.lastName ? true : undefined} aria-describedby={fieldErrors.lastName ? 'acc-last-error' : undefined} className="input-dark w-full" />
+      </Field>
+      <Field label="Phone" error={fieldErrors.phone} errorId="acc-phone-error">
+        <input id="acc-phone" type="tel" inputMode="tel" maxLength={24} autoComplete="tel" value={f.phone} onChange={(e) => setField('phone', e.target.value)} onBlur={() => onBlurField('phone')} aria-invalid={fieldErrors.phone ? true : undefined} aria-describedby={fieldErrors.phone ? 'acc-phone-error' : undefined} className="input-dark w-full" />
+      </Field>
       <Field label="Email"><input id="acc-email" value={me.email} disabled className="input-dark w-full opacity-60" /></Field>
       {msg && <p role="status" className={`sm:col-span-2 text-sm ${msg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{msg.text}</p>}
       <div className="sm:col-span-2"><button type="submit" className="btn-primary">Save details</button></div>
@@ -166,11 +212,12 @@ function PasswordForm() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, error, errorId, children }: { label: string; error?: string; errorId?: string; children: React.ReactNode }) {
   return (
     <label className="grid gap-1.5 min-w-0">
       <span className="text-xs font-semibold uppercase tracking-[0.15em] text-zinc-400">{label}</span>
       {children}
+      {error && <span id={errorId} className="text-xs text-red-300">{error}</span>}
     </label>
   );
 }

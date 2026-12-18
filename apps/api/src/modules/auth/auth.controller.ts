@@ -13,14 +13,15 @@ import { z } from 'zod';
 import { AuthService } from './auth.service';
 import { AccountService, isDisposable, passwordOk, PASSWORD_RULE } from './account.service';
 import { Public } from '../../common/decorators/public.decorator';
+import { isValidName, isValidPhone, NAME_ERROR, PHONE_ERROR } from '../../common/validation';
 import { config } from '../../config';
 
 const RegisterDto = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   password: z.string().refine(passwordOk, PASSWORD_RULE.message),
-  firstName: z.string().trim().max(80).optional(),
-  lastName: z.string().trim().max(80).optional(),
-  phone: z.string().trim().max(24).optional(),
+  firstName: z.string().trim().max(80).optional().refine((v) => !v || isValidName(v), NAME_ERROR),
+  lastName: z.string().trim().max(80).optional().refine((v) => !v || isValidName(v), NAME_ERROR),
+  phone: z.string().trim().max(24).optional().refine((v) => !v || isValidPhone(v), PHONE_ERROR),
   region: z.enum(['GB', 'IN', 'AE', 'SA', 'US', 'EU']).optional(),
   /** Honeypot: must stay empty. */
   website: z.string().optional(),
